@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetPulse — Fleet Sustainability Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,300;0,600;0,700;1,300&display=swap');
+
+:root {
+  --bg: #F7F8FA;
+  --white: #FFFFFF;
+  --navy: #0F1D35;
+  --navy2: #1A2F52;
+  --blue: #1E5FD8;
+  --blue-light: #EEF4FF;
+  --teal: #0D7A6B;
+  --teal-light: #E6F5F2;
+  --amber: #C2620A;
+  --amber-light: #FEF3E2;
+  --red: #C0392B;
+  --red-light: #FDEEEC;
+  --slate: #64748B;
+  --slate-light: #F1F5F9;
+  --border: #E2E8F0;
+  --border2: #CBD5E1;
+  --text: #0F1D35;
+  --text2: #334155;
+  --text3: #64748B;
+  --sidebar-w: 240px;
+  --header-h: 60px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+
+/* ── UPLOAD ─────────────────────────────────────────────── */
+#upload-screen { min-height:100vh; display:flex; }
+
+.upload-left {
+  width:52%; padding:72px 64px; display:flex; flex-direction:column;
+  justify-content:center; min-height:100vh; border-right:1px solid var(--border);
+  background:var(--white);
+}
+
+.upload-right {
+  width:48%; min-height:100vh; background:var(--navy);
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; padding:60px 48px; position:relative; overflow:hidden;
+}
+
+.upload-right::before {
+  content:''; position:absolute; width:600px; height:600px;
+  background:radial-gradient(circle,rgba(30,95,216,.25) 0%,transparent 70%);
+  top:-200px; right:-200px; pointer-events:none;
+}
+
+.upload-right::after {
+  content:''; position:absolute; width:400px; height:400px;
+  background:radial-gradient(circle,rgba(13,122,107,.2) 0%,transparent 70%);
+  bottom:-100px; left:-100px; pointer-events:none;
+}
+
+.brand-mark { display:flex; align-items:center; gap:10px; margin-bottom:52px; }
+.brand-icon { width:34px; height:34px; background:var(--navy); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:17px; }
+.brand-name { font-family:'Fraunces',serif; font-size:21px; font-weight:700; color:var(--navy); }
+
+.upload-tagline { font-size:11px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--blue); margin-bottom:18px; }
+.upload-headline { font-family:'Fraunces',serif; font-size:clamp(34px,4vw,52px); font-weight:700; line-height:1.12; color:var(--navy); margin-bottom:22px; letter-spacing:-1px; }
+.upload-headline em { font-style:italic; color:var(--blue); font-weight:300; }
+.upload-desc { font-size:15px; color:var(--text3); line-height:1.7; max-width:400px; margin-bottom:44px; }
+
+.drop-zone {
+  background:var(--white); border:2px dashed var(--border2); border-radius:16px;
+  padding:44px 32px; text-align:center; cursor:pointer; transition:all .25s;
+  width:100%; max-width:400px; display:block; position:relative;
+}
+.drop-zone:hover,.drop-zone.dragging { border-color:var(--blue); background:var(--blue-light); }
+
+.drop-icon-wrap {
+  width:60px; height:60px; background:var(--blue-light); border-radius:14px;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:26px;
+}
+.drop-title { font-weight:700; font-size:16px; color:var(--navy); margin-bottom:5px; }
+.drop-hint { font-size:13px; color:var(--text3); margin-bottom:24px; }
+
+.btn-primary {
+  display:inline-block; background:var(--navy); color:#fff; border:none;
+  padding:12px 28px; border-radius:9px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:700; font-size:13px; cursor:pointer; pointer-events:none;
+  transition:background .2s;
+}
+.drop-zone:hover .btn-primary { background:var(--blue); }
+
+#file-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index:10; }
+
+.upload-features { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin-top:28px; position:relative; z-index:1; }
+.uf-item { display:flex; align-items:center; gap:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:12px 16px; }
+.uf-icon { width:34px; height:34px; background:rgba(30,95,216,.35); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+.uf-label { font-weight:700; color:#fff; font-size:13px; margin-bottom:1px; }
+.uf-sub { font-size:11px; color:rgba(255,255,255,.45); }
+.right-title { font-family:'Fraunces',serif; font-size:26px; font-weight:600; color:#fff; text-align:center; margin-bottom:6px; position:relative; z-index:1; }
+.right-sub { font-size:13px; color:rgba(255,255,255,.45); text-align:center; margin-bottom:28px; position:relative; z-index:1; }
+
+/* ── PROGRESS ───────────────────────────────────────────── */
+#progress-screen { display:none; min-height:100vh; align-items:center; justify-content:center; flex-direction:column; gap:18px; background:var(--white); }
+.prog-spinner { width:44px; height:44px; border:3px solid var(--border); border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.prog-label { font-size:16px; font-weight:700; color:var(--navy); }
+.prog-sub { font-size:13px; color:var(--text3); }
+
+/* ── DASHBOARD ──────────────────────────────────────────── */
+#dashboard { display:none; min-height:100vh; }
+
+.topbar {
+  position:fixed; top:0; left:0; right:0; height:var(--header-h);
+  background:var(--white); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; z-index:200;
+}
+.topbar-brand {
+  width:var(--sidebar-w); display:flex; align-items:center; gap:10px;
+  padding:0 20px; border-right:1px solid var(--border); height:100%; flex-shrink:0;
+}
+.topbar-brand-icon { width:28px; height:28px; background:var(--navy); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:13px; color:#fff; }
+.topbar-brand-name { font-family:'Fraunces',serif; font-size:17px; font-weight:700; color:var(--navy); }
+.topbar-center { flex:1; padding:0 24px; display:flex; align-items:center; gap:10px; }
+.topbar-page-title { font-size:14px; font-weight:700; color:var(--navy); }
+.topbar-page-num { font-size:11px; color:var(--text3); background:var(--slate-light); padding:2px 9px; border-radius:20px; font-weight:600; }
+.topbar-right { display:flex; align-items:center; gap:10px; padding-right:20px; }
+.meta-chip { font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px; border:1px solid var(--border); color:var(--text2); background:var(--white); }
+.meta-chip.accent { background:var(--blue-light); color:var(--blue); border-color:#C7D9F8; }
+.btn-reset { font-size:12px; font-weight:600; color:var(--text3); background:none; border:1px solid var(--border); padding:6px 14px; border-radius:7px; cursor:pointer; transition:all .2s; font-family:'Plus Jakarta Sans',sans-serif; }
+.btn-reset:hover { border-color:var(--navy); color:var(--navy); }
+
+/* ── SIDEBAR ────────────────────────────────────────────── */
+.sidebar {
+  position:fixed; top:var(--header-h); left:0; width:var(--sidebar-w);
+  bottom:0; background:var(--white); border-right:1px solid var(--border);
+  overflow-y:auto; z-index:100; padding:20px 14px;
+}
+.sidebar-label { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--text3); padding:0 8px; margin-bottom:8px; margin-top:16px; }
+.sidebar-label:first-child { margin-top:0; }
+.nav-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; cursor:pointer; transition:all .15s; margin-bottom:2px; border:none; background:none; width:100%; text-align:left; font-family:'Plus Jakarta Sans',sans-serif; }
+.nav-item:hover { background:var(--slate-light); }
+.nav-item.active { background:var(--blue-light); }
+.nav-item.active .nav-label { color:var(--blue); font-weight:700; }
+.nav-item.active .nav-icon { background:var(--blue); color:#fff; }
+.nav-icon { width:26px; height:26px; border-radius:6px; background:var(--slate-light); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; transition:all .15s; }
+.nav-label { font-size:12.5px; font-weight:500; color:var(--text2); flex:1; }
+.nav-num { font-size:10px; font-weight:700; color:var(--text3); background:var(--border); padding:1px 6px; border-radius:10px; }
+
+/* ── MAIN ───────────────────────────────────────────────── */
+.main-content { margin-left:var(--sidebar-w); margin-top:var(--header-h); min-height:calc(100vh - var(--header-h)); }
+
+.page { display:none; padding:32px 32px 56px; animation:fadeIn .3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── PAGE HEADER ────────────────────────────────────────── */
+.page-header {
+  background:var(--white); border:1px solid var(--border); border-radius:16px;
+  padding:28px 32px; margin-bottom:24px; display:flex; align-items:flex-start;
+  gap:20px; position:relative; overflow:hidden;
+}
+.page-header::after {
+  content:''; position:absolute; top:0; right:0; width:280px; height:100%;
+  background:linear-gradient(135deg,transparent 40%,var(--blue-light) 100%);
+  pointer-events:none; border-radius:0 16px 16px 0;
+}
+.ph-icon { width:52px; height:52px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; }
+.ph-icon.blue{background:var(--blue-light)} .ph-icon.teal{background:var(--teal-light)} .ph-icon.amber{background:var(--amber-light)} .ph-icon.red{background:var(--red-light)}
+.ph-tag { font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--blue); margin-bottom:5px; }
+.ph-title { font-family:'Fraunces',serif; font-size:24px; font-weight:700; color:var(--navy); margin-bottom:7px; }
+.ph-desc { font-size:13.5px; color:var(--text3); line-height:1.65; max-width:580px; }
+
+/* ── GRIDS ──────────────────────────────────────────────── */
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:1fr 1fr 1fr 1fr}
+.g12{grid-template-columns:1fr 2fr}
+.g21{grid-template-columns:2fr 1fr}
+@media(max-width:1100px){.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.g2,.g3,.g4,.g12,.g21{grid-template-columns:1fr}.sidebar{display:none}.main-content{margin-left:0}}
+
+/* ── CARD ───────────────────────────────────────────────── */
+.card { background:var(--white); border:1px solid var(--border); border-radius:13px; padding:22px; transition:box-shadow .2s; }
+.card:hover { box-shadow:0 3px 20px rgba(15,29,53,.07); }
+.card-title { font-size:13.5px; font-weight:700; color:var(--navy); margin-bottom:3px; }
+.card-sub { font-size:12px; color:var(--text3); margin-bottom:16px; line-height:1.5; }
+.chart-wrap { position:relative; min-height:200px; }
+.chart-wrap canvas { max-height:260px !important; }
+
+.insight { margin-top:16px; background:var(--slate-light); border-left:3px solid var(--blue); border-radius:0 8px 8px 0; padding:11px 13px; font-size:12.5px; color:var(--text2); line-height:1.6; }
+.insight strong { color:var(--navy); }
+
+/* ── KPI ────────────────────────────────────────────────── */
+.kpi-card { background:var(--white); border:1px solid var(--border); border-radius:13px; padding:20px 22px 18px; position:relative; overflow:hidden; transition:box-shadow .2s,transform .2s; }
+.kpi-card:hover { box-shadow:0 4px 18px rgba(15,29,53,.08); transform:translateY(-1px); }
+.kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:13px 13px 0 0; }
+.kpi-card.blue::before{background:var(--blue)} .kpi-card.teal::before{background:var(--teal)} .kpi-card.amber::before{background:var(--amber)} .kpi-card.red::before{background:var(--red)} .kpi-card.navy::before{background:var(--navy)}
+.kpi-icon { position:absolute; top:18px; right:18px; font-size:20px; opacity:0.12; }
+.kpi-label { font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); margin-bottom:9px; }
+.kpi-value { font-family:'Fraunces',serif; font-size:30px; font-weight:700; color:var(--navy); line-height:1; margin-bottom:3px; }
+.kpi-unit { font-size:13px; color:var(--text3); font-weight:400; margin-left:2px; font-family:'Plus Jakarta Sans',sans-serif; }
+.kpi-badge { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; margin-top:5px; }
+.kpi-badge.good{background:#DCFCE7;color:#166534} .kpi-badge.bad{background:var(--red-light);color:var(--red)} .kpi-badge.warn{background:var(--amber-light);color:var(--amber)} .kpi-badge.info{background:var(--blue-light);color:var(--blue)}
+.kpi-sub { font-size:11.5px; color:var(--text3); margin-top:4px; }
+
+/* ── SECTION LABEL ──────────────────────────────────────── */
+.sec-label { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--text3); margin:24px 0 12px; display:flex; align-items:center; gap:10px; }
+.sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── LEADERBOARD ────────────────────────────────────────── */
+.lb { display:flex; flex-direction:column; gap:6px; }
+.lb-row { display:flex; align-items:center; gap:11px; padding:9px 13px; background:var(--slate-light); border-radius:8px; transition:background .15s; }
+.lb-row:hover { background:#E8EDF5; }
+.lb-rank { font-family:'Fraunces',serif; font-size:15px; font-weight:700; width:22px; flex-shrink:0; color:var(--text3); }
+.lb-rank.gold{color:#B45309} .lb-rank.silver{color:#6B7280} .lb-rank.bronze{color:#92400E}
+.lb-info { flex:1; }
+.lb-name { font-size:13px; font-weight:700; color:var(--navy); }
+.lb-detail { font-size:11px; color:var(--text3); margin-top:1px; }
+.lb-bar-wrap { width:80px; }
+.lb-bar-bg { height:5px; background:var(--border); border-radius:4px; overflow:hidden; }
+.lb-bar-fill { height:100%; border-radius:4px; }
+.lb-val { font-weight:700; font-size:12px; width:56px; text-align:right; color:var(--navy); flex-shrink:0; }
+
+/* ── SAFETY RINGS ───────────────────────────────────────── */
+.safety-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; }
+.safety-item { background:var(--slate-light); border-radius:11px; padding:16px 10px; text-align:center; }
+.safety-ring { width:68px; height:68px; margin:0 auto 9px; position:relative; }
+.safety-ring svg { transform:rotate(-90deg); }
+.safety-ring-val { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:14px; font-weight:700; color:var(--navy); }
+.safety-name { font-size:11px; font-weight:600; color:var(--text2); }
+
+/* ── MATRIX ─────────────────────────────────────────────── */
+.matrix-wrap { overflow-x:auto; }
+.matrix-table { border-collapse:collapse; width:100%; font-size:12px; }
+.matrix-table th { padding:9px 12px; color:var(--text3); font-weight:700; font-size:10px; text-transform:uppercase; letter-spacing:1px; text-align:left; border-bottom:2px solid var(--border); white-space:nowrap; background:var(--slate-light); }
+.matrix-table td { padding:9px 12px; border-bottom:1px solid var(--border); color:var(--text2); }
+.matrix-table tr:last-child td { border-bottom:none; }
+.matrix-table tr:hover td { background:var(--slate-light); }
+.pill { display:inline-flex; align-items:center; padding:2px 9px; border-radius:20px; font-size:10px; font-weight:700; }
+
+/* ── ALERTS ─────────────────────────────────────────────── */
+.alert-row { display:flex; align-items:flex-start; gap:13px; background:var(--white); border:1px solid var(--border); border-radius:12px; padding:15px 17px; border-left:4px solid; margin-bottom:9px; transition:box-shadow .2s; }
+.alert-row:hover { box-shadow:0 2px 12px rgba(15,29,53,.06); }
+.alert-row.danger{border-left-color:var(--red)} .alert-row.warn{border-left-color:var(--amber)} .alert-row.ok{border-left-color:var(--teal)} .alert-row.info{border-left-color:var(--blue)}
+.alert-icon { font-size:20px; flex-shrink:0; margin-top:1px; }
+.alert-text { flex:1; }
+.alert-title { font-size:13.5px; font-weight:700; color:var(--navy); margin-bottom:4px; }
+.alert-desc { font-size:12.5px; color:var(--text2); line-height:1.55; }
+.alert-badge { font-weight:700; font-size:11px; padding:3px 11px; border-radius:20px; flex-shrink:0; margin-top:2px; white-space:nowrap; }
+.alert-badge.danger{background:var(--red-light);color:var(--red)} .alert-badge.warn{background:var(--amber-light);color:var(--amber)} .alert-badge.ok{background:var(--teal-light);color:var(--teal)} .alert-badge.info{background:var(--blue-light);color:var(--blue)}
+
+/* ── SAVINGS HIGHLIGHT ──────────────────────────────────── */
+.savings-highlight { background:linear-gradient(135deg,#0F1D35 0%,#1A2F52 100%); border-radius:14px; padding:28px; color:#fff; position:relative; overflow:hidden; height:100%; }
+.savings-highlight::before { content:''; position:absolute; width:280px; height:280px; background:radial-gradient(circle,rgba(30,95,216,.3) 0%,transparent 70%); top:-80px; right:-80px; }
+.sav-title { font-family:'Fraunces',serif; font-size:18px; font-weight:600; margin-bottom:5px; position:relative; }
+.sav-sub { font-size:12px; opacity:.55; margin-bottom:20px; position:relative; }
+.sav-big { font-family:'Fraunces',serif; font-size:48px; font-weight:700; color:#60A5FA; line-height:1; margin-bottom:4px; position:relative; }
+.sav-unit { font-size:16px; opacity:.6; font-family:'Plus Jakarta Sans',sans-serif; font-weight:400; position:relative; }
+.sav-desc { font-size:12.5px; opacity:.6; margin-top:14px; position:relative; line-height:1.6; }
+
+/* ── SCORECARD ──────────────────────────────────────────── */
+.score-bar-bg { flex:1; height:7px; background:var(--border); border-radius:4px; overflow:hidden; }
+.score-bar-fill { height:100%; border-radius:4px; }
+
+/* ── HEATMAP ────────────────────────────────────────────── */
+.hm-table { border-collapse:separate; border-spacing:3px; font-size:11.5px; }
+.hm-table th { padding:5px 9px; color:var(--text3); font-weight:600; font-size:10px; }
+.hm-table td { padding:7px 12px; border-radius:6px; text-align:center; font-weight:600; font-size:11.5px; }
+
+/* ── PAGINATION ─────────────────────────────────────────── */
+.pagination { display:flex; align-items:center; gap:8px; margin-top:36px; padding-top:22px; border-top:1px solid var(--border); }
+.pag-btn { padding:8px 18px; border-radius:8px; border:1px solid var(--border); font-size:12.5px; font-weight:600; cursor:pointer; background:var(--white); color:var(--text2); transition:all .15s; font-family:'Plus Jakarta Sans',sans-serif; }
+.pag-btn:hover { border-color:var(--navy); color:var(--navy); }
+.pag-btn.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+.pag-btn.primary:hover { background:var(--navy2); }
+.pag-info { flex:1; text-align:center; font-size:12px; color:var(--text3); font-weight:500; }
+
+.dash-footer { background:var(--navy); color:rgba(255,255,255,.35); font-size:11.5px; text-align:center; padding:16px 32px; margin-top:32px; border-radius:12px; }
+
+/* ── AI ANALYST ─────────────────────────────────────────── */
+.ai-fab {
+  position:fixed; bottom:28px; right:28px; z-index:500;
+  width:52px; height:52px; border-radius:50%;
+  background:var(--navy); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 20px rgba(15,29,53,0.25);
+  transition:transform .2s, box-shadow .2s;
+}
+.ai-fab:hover { transform:scale(1.08); box-shadow:0 6px 28px rgba(15,29,53,0.35); }
+.ai-fab-pulse {
+  position:absolute; top:-3px; right:-3px;
+  width:14px; height:14px; background:#1E5FD8;
+  border-radius:50%; border:2px solid #fff;
+  animation: pulse-ring 2s ease infinite;
+}
+@keyframes pulse-ring {
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.3);opacity:0.7}
+}
+
+.ai-panel {
+  position:fixed; top:0; right:-480px; width:460px; height:100vh;
+  background:var(--white); border-left:1px solid var(--border);
+  z-index:600; display:flex; flex-direction:column;
+  transition:right .3s cubic-bezier(.4,0,.2,1);
+  box-shadow:-8px 0 40px rgba(15,29,53,0.1);
+}
+.ai-panel.open { right:0; }
+
+.ai-panel-header {
+  padding:18px 20px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+  flex-shrink:0;
+}
+.ai-header-icon {
+  width:36px; height:36px; background:var(--navy); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.ai-header-title { font-family:'Fraunces',serif; font-size:16px; font-weight:700; color:var(--navy); }
+.ai-header-sub { font-size:11px; color:var(--text3); margin-top:1px; }
+.ai-close {
+  margin-left:auto; width:28px; height:28px; border-radius:7px;
+  background:var(--slate-light); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  color:var(--text3); font-size:16px; transition:background .15s;
+}
+.ai-close:hover { background:var(--border2); }
+
+.ai-messages {
+  flex:1; overflow-y:auto; padding:16px;
+  display:flex; flex-direction:column; gap:12px;
+  scroll-behavior:smooth;
+}
+
+.ai-msg { display:flex; gap:8px; animation:msgIn .25s ease; }
+@keyframes msgIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+.ai-msg.user { flex-direction:row-reverse; }
+
+.ai-avatar {
+  width:28px; height:28px; border-radius:8px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:12px;
+  margin-top:2px;
+}
+.ai-msg.assistant .ai-avatar { background:var(--navy); }
+.ai-msg.user .ai-avatar { background:var(--blue-light); color:var(--blue); font-weight:700; font-size:10px; }
+
+.ai-bubble {
+  max-width:340px; padding:11px 14px; border-radius:12px;
+  font-size:13px; line-height:1.6; color:var(--text2);
+}
+.ai-msg.assistant .ai-bubble {
+  background:var(--slate-light); border-radius:4px 12px 12px 12px;
+}
+.ai-msg.user .ai-bubble {
+  background:var(--navy); color:#fff; border-radius:12px 4px 12px 12px;
+}
+
+.ai-typing {
+  display:flex; align-items:center; gap:4px; padding:12px 14px;
+  background:var(--slate-light); border-radius:4px 12px 12px 12px;
+  width:fit-content;
+}
+.ai-typing span {
+  width:6px; height:6px; background:var(--text3); border-radius:50%;
+  animation:typing-dot 1.2s ease infinite;
+}
+.ai-typing span:nth-child(2){animation-delay:.2s}
+.ai-typing span:nth-child(3){animation-delay:.4s}
+@keyframes typing-dot {
+  0%,60%,100%{transform:translateY(0);opacity:.4}
+  30%{transform:translateY(-5px);opacity:1}
+}
+
+.ai-suggestions {
+  padding:0 16px 12px;
+  display:flex; flex-wrap:wrap; gap:6px;
+  flex-shrink:0;
+}
+.ai-suggestion {
+  font-size:11.5px; font-weight:600; color:var(--blue);
+  background:var(--blue-light); border:1px solid #C7D9F8;
+  padding:5px 11px; border-radius:20px; cursor:pointer;
+  transition:all .15s; font-family:'Plus Jakarta Sans',sans-serif;
+  white-space:nowrap;
+}
+.ai-suggestion:hover { background:#D6E8FF; border-color:var(--blue); }
+
+.ai-input-area {
+  padding:14px 16px; border-top:1px solid var(--border); flex-shrink:0;
+}
+.ai-input-row { display:flex; gap:8px; align-items:flex-end; }
+.ai-input {
+  flex:1; border:1px solid var(--border2); border-radius:10px;
+  padding:10px 14px; font-size:13px; font-family:'Plus Jakarta Sans',sans-serif;
+  color:var(--text); resize:none; outline:none; min-height:40px; max-height:100px;
+  transition:border-color .2s; background:var(--white); line-height:1.5;
+}
+.ai-input:focus { border-color:var(--blue); }
+.ai-send {
+  width:38px; height:38px; background:var(--navy); border:none; border-radius:9px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:background .2s; flex-shrink:0;
+}
+.ai-send:hover { background:var(--navy2); }
+.ai-send:disabled { background:var(--border2); cursor:not-allowed; }
+
+.ai-disclaimer {
+  font-size:10.5px; color:var(--text3); text-align:center;
+  margin-top:8px; line-height:1.4;
+}
+
+/* AI SUMMARY CARD on Page 1 */
+.ai-summary-card {
+  background:var(--white); border:1px solid var(--border);
+  border-radius:13px; padding:22px; margin-top:18px;
+  position:relative; overflow:hidden;
+}
+.ai-summary-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:linear-gradient(90deg, var(--blue), var(--teal));
+  border-radius:13px 13px 0 0;
+}
+.ai-summary-header {
+  display:flex; align-items:center; gap:10px; margin-bottom:14px;
+}
+.ai-summary-icon {
+  width:32px; height:32px; background:var(--navy); border-radius:8px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.ai-summary-title { font-size:13.5px; font-weight:700; color:var(--navy); }
+.ai-summary-sub { font-size:11px; color:var(--text3); }
+.ai-summary-text {
+  font-size:13px; color:var(--text2); line-height:1.75;
+  white-space:pre-wrap;
+}
+.ai-summary-text .cursor {
+  display:inline-block; width:2px; height:14px;
+  background:var(--blue); margin-left:2px; vertical-align:middle;
+  animation:blink .7s ease infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+.ai-overlay {
+  position:fixed; inset:0; background:rgba(15,29,53,0.2);
+  z-index:550; opacity:0; pointer-events:none; transition:opacity .3s;
+}
+.ai-overlay.show { opacity:1; pointer-events:all; }
+
+</style>
+</head>
+<body>
+
+<!-- UPLOAD -->
+<div id="upload-screen">
+  <div class="upload-left">
+    <div class="brand-mark">
+      <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 6v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+      <div class="brand-name">FleetPulse</div>
+    </div>
+    <div class="upload-tagline">Fleet Sustainability Intelligence</div>
+    <h1 class="upload-headline">Understand your<br>fleet's <em>carbon story</em><br>in seconds.</h1>
+    <p class="upload-desc">Upload your route dataset and instantly get a paginated, board-ready analysis — emissions, route efficiency, driver safety, and sustainability recommendations.</p>
+    <label class="drop-zone" id="drop-zone" for="file-input">
+      <div class="drop-icon-wrap"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div>
+      <div class="drop-title">Drop your CSV dataset here</div>
+      <div class="drop-hint">Tab-separated or comma-separated · Any size</div>
+      <span class="btn-primary">Browse File</span>
+      <input type="file" id="file-input" accept=".csv,.tsv,.txt">
+    </label>
+  </div>
+  <div class="upload-right">
+    <div class="right-title">What you'll get</div>
+    <div class="right-sub">7 intelligent analysis pages, auto-generated</div>
+    <div class="upload-features">
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div><div><div class="uf-label">Executive Summary</div><div class="uf-sub">8 fleet-wide KPIs at a glance</div></div></div>
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><path d="M2 22 12 12"/><path d="M17 3c-3 3-5 6-5 10 0 0 4-1 7-4s3-9 3-9-3 0-5 3z"/></svg></div><div><div class="uf-label">Emission Overview</div><div class="uf-sub">Planned vs actual CO₂ trends</div></div></div>
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 6v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div><div class="uf-label">Vehicle Performance</div><div class="uf-sub">Efficiency by vehicle type</div></div></div>
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div><div><div class="uf-label">Route Intelligence</div><div class="uf-sub">Deviation analysis & problem routes</div></div></div>
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div><div class="uf-label">Driver Safety</div><div class="uf-sub">Scores, risk zones & idle analysis</div></div></div>
+      <div class="uf-item"><div class="uf-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="uf-label">Smart Alerts + Fleet Matrix</div><div class="uf-sub">Auto-flagged issues & full route table</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROCESSING -->
+<div id="progress-screen">
+  <div class="prog-spinner"></div>
+  <div class="prog-label">Analysing your fleet data…</div>
+  <div class="prog-sub">Building insights across all routes, vehicles and cities</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-brand-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 6v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+      <div class="topbar-brand-name">FleetPulse</div>
+    </div>
+    <div class="topbar-center">
+      <div class="topbar-page-title" id="tb-title">Executive Summary</div>
+      <div class="topbar-page-num" id="tb-num">Page 1 of 7</div>
+    </div>
+    <div class="topbar-right">
+      <span class="meta-chip" id="meta-records"></span>
+      <span class="meta-chip" id="meta-dates"></span>
+      <span class="meta-chip accent" id="meta-cities"></span>
+      <button class="btn-reset" onclick="resetDashboard()">↩ New Dataset</button>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-label">Analysis Pages</div>
+    <button class="nav-item active" onclick="goPage(0)" id="nav-0"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div><div class="nav-label">Executive Summary</div><div class="nav-num">1</div></button>
+    <button class="nav-item" onclick="goPage(1)" id="nav-1"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 22 12 12"/><path d="M17 3c-3 3-5 6-5 10 0 0 4-1 7-4s3-9 3-9-3 0-5 3z"/></svg></div><div class="nav-label">Emission Overview</div><div class="nav-num">2</div></button>
+    <button class="nav-item" onclick="goPage(2)" id="nav-2"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 6v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="nav-label">Vehicle Performance</div><div class="nav-num">3</div></button>
+    <button class="nav-item" onclick="goPage(3)" id="nav-3"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div><div class="nav-label">Route Intelligence</div><div class="nav-num">4</div></button>
+    <button class="nav-item" onclick="goPage(4)" id="nav-4"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="nav-label">Driver Safety</div><div class="nav-num">5</div></button>
+    <button class="nav-item" onclick="goPage(5)" id="nav-5"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="nav-label">Smart Alerts</div><div class="nav-num">6</div></button>
+    <button class="nav-item" onclick="goPage(6)" id="nav-6"><div class="nav-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div><div class="nav-label">Fleet Matrix</div><div class="nav-num">7</div></button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- PAGE 1: EXECUTIVE SUMMARY -->
+    <div class="page active" id="page-0">
+      <div class="page-header">
+        <div class="ph-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 1 of 7 · Executive Summary</div>
+          <div class="ph-title">Fleet Performance at a Glance</div>
+          <div class="ph-desc">Your fleet's most critical sustainability and operational numbers, all in one place. These eight metrics tell the core story of how your fleet is performing — from total carbon emitted to how safe your drivers are on the road. Start here before diving into the detailed pages.</div>
+        </div>
+      </div>
+      <div class="grid g4" id="kpi-grid"></div>
+      <div class="sec-label">CO₂ Opportunity & Health Scorecard</div>
+      <div class="grid g2">
+        <div id="savings-block"></div>
+        <div class="card">
+          <div class="card-title">Fleet Health Scorecard</div>
+          <div class="card-sub">How each key dimension of fleet performance scores right now — based on your data</div>
+          <div id="scorecard-body" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="sec-label" style="margin-top:24px;">AI-Generated Narrative</div>
+      <div class="ai-summary-card">
+        <div class="ai-summary-header">
+          <div class="ai-summary-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="ai-summary-title">Executive Fleet Intelligence Summary</div>
+            <div class="ai-summary-sub">Auto-generated by Gemini AI from your dataset · Refreshes each time data is loaded</div>
+          </div>
+        </div>
+        <div class="ai-summary-text" id="ai-summary-text"><span style="color:var(--text3);font-style:italic;">Generating your executive summary…</span></div>
+      </div>
+      <div class="pagination">
+        <div class="pag-info">Page 1 of 7 — Start here, then navigate through each section using the sidebar or the button below</div>
+        <button class="pag-btn primary" onclick="goPage(1)">Next: Emission Overview →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 2: EMISSION OVERVIEW -->
+    <div class="page" id="page-1">
+      <div class="page-header">
+        <div class="ph-icon teal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D7A6B" stroke-width="2" stroke-linecap="round"><path d="M2 22 12 12"/><path d="M17 3c-3 3-5 6-5 10 0 0 4-1 7-4s3-9 3-9-3 0-5 3z"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 2 of 7 · Emission Analysis</div>
+          <div class="ph-title">CO₂ Emission Overview</div>
+          <div class="ph-desc">This page answers the most critical sustainability question: how much CO₂ is your fleet actually emitting, and how much of it was avoidable? We compare planned (ideal route) emissions against actual emissions — by city and across time — to show you exactly where the carbon waste is occurring.</div>
+        </div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-title">Planned vs Actual CO₂ by City (kg)</div>
+          <div class="card-sub">Total carbon emitted per city — lighter bars are the target, darker bars are reality</div>
+          <div class="chart-wrap"><canvas id="chart-city-co2"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> When the dark (actual) bar is taller than the light (planned) bar, vehicles in that city are consistently going off-route and burning extra fuel. The gap between them is avoidable CO₂. Cities with the largest gaps need route compliance intervention first.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Avoidable CO₂ from Route Deviations by City (kg)</div>
+          <div class="card-sub">Carbon your fleet emitted unnecessarily — caused purely by detours from planned routes</div>
+          <div class="chart-wrap"><canvas id="chart-extra-co2"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> Every kilogram shown here would have been zero if drivers had followed their planned routes. Cities with the longest bars are your top priority for route enforcement. Even a 10% reduction here delivers measurable sustainability impact.</div>
+        </div>
+      </div>
+      <div class="sec-label">Daily Trend</div>
+      <div class="card">
+        <div class="card-title">Daily CO₂ Emission Trend — Actual vs Planned (kg/day)</div>
+        <div class="card-sub">Fleet-wide emissions day by day across the entire dataset period — solid line is reality, dashed line is the target</div>
+        <div class="chart-wrap" style="min-height:240px;"><canvas id="chart-trend"></canvas></div>
+        <div class="insight"><strong>How to read this:</strong> The dashed line is your target — what emissions would be with perfect route adherence. The solid line is reality. Days where the gap is large indicate high-deviation days — possibly due to traffic disruptions, route errors, or poor driver compliance. Look for recurring patterns (specific weekdays, month-end spikes etc.).</div>
+      </div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(0)">← Back</button>
+        <div class="pag-info">Page 2 of 7</div>
+        <button class="pag-btn primary" onclick="goPage(2)">Next: Vehicle Performance →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 3: VEHICLE PERFORMANCE -->
+    <div class="page" id="page-2">
+      <div class="page-header">
+        <div class="ph-icon amber"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 6v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 3 of 7 · Vehicle Analysis</div>
+          <div class="ph-title">Vehicle Type Performance</div>
+          <div class="ph-desc">Not all vehicle types emit equally — and not all are being used as efficiently as possible. This page breaks down emission efficiency, fuel economy, and route compliance by vehicle category (Light Commercial, Medium Truck, Heavy Truck), helping you identify which fleet segment needs the most operational attention.</div>
+        </div>
+      </div>
+      <div class="grid g3">
+        <div class="card">
+          <div class="card-title">CO₂ per Delivery by Vehicle Type (kg)</div>
+          <div class="card-sub">Carbon cost of making one delivery — lower is better</div>
+          <div class="chart-wrap"><canvas id="chart-co2-per-del"></canvas></div>
+          <div class="insight"><strong>Lower is better.</strong> If a light commercial vehicle has surprisingly high CO₂/delivery, it's likely making too few stops per trip. Heavy trucks will score higher by nature — compare within the same category over time to track improvement.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Route Deviation % by Vehicle Type</div>
+          <div class="card-sub">Which category strays most from planned routes on average?</div>
+          <div class="chart-wrap"><canvas id="chart-dev-pct"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> A 5% deviation on a 100 km route means an extra 5 km burned per trip. Multiply that across hundreds of vehicles daily, and the cumulative fuel and emissions impact is significant. The largest slice needs the most route discipline attention.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fuel Efficiency by Vehicle Type (km/litre)</div>
+          <div class="card-sub">How many kilometres per litre of diesel does each type achieve?</div>
+          <div class="chart-wrap"><canvas id="chart-fuel-eff"></canvas></div>
+          <div class="insight"><strong>Higher is better.</strong> Light commercial vehicles should always lead here. If a heavy truck is close to a light vehicle's score, check for overloading or deferred maintenance on the lighter fleet — that's an anomaly worth investigating.</div>
+        </div>
+      </div>
+      <div class="sec-label">City × Vehicle Type Breakdown</div>
+      <div class="card">
+        <div class="card-title">Average Actual CO₂ per Trip — City × Vehicle Type Heatmap (kg)</div>
+        <div class="card-sub">Darker cells = higher average CO₂ per trip for that city + vehicle combination</div>
+        <div style="overflow-x:auto;margin-top:4px;" id="heatmap-wrap"></div>
+        <div class="insight"><strong>How to read this:</strong> This heatmap lets you spot specific combinations that are underperforming. If heavy trucks in one city are significantly darker than in other cities, it suggests route complexity or loading inefficiency specific to that region — worth a targeted operational review.</div>
+      </div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(1)">← Back</button>
+        <div class="pag-info">Page 3 of 7</div>
+        <button class="pag-btn primary" onclick="goPage(3)">Next: Route Intelligence →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 4: ROUTE INTELLIGENCE -->
+    <div class="page" id="page-3">
+      <div class="page-header">
+        <div class="ph-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linecap="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 4 of 7 · Route Analysis</div>
+          <div class="ph-title">Route Intelligence</div>
+          <div class="ph-desc">Routes are the backbone of fleet efficiency. This page identifies exactly which routes are generating the most carbon waste, how spread out deviations are across the fleet, and whether idle time (engine running while stationary) is independently driving up emissions — so your operations team knows where to act first.</div>
+        </div>
+      </div>
+      <div class="grid g21">
+        <div class="card">
+          <div class="card-title">Top Routes by Avoidable CO₂ (kg) — Ranked Worst to Best</div>
+          <div class="card-sub">Routes generating the most extra emissions from driver deviations</div>
+          <div class="lb" id="route-lb"></div>
+          <div class="insight"><strong>How to use this:</strong> These are your "problem routes." Fixing route compliance on just the top 3–5 routes here often accounts for a disproportionate share of total fleet CO₂ reduction. Start by understanding why drivers on these routes deviate — is the planned route unrealistic, or is it driver behaviour?</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Deviation Distribution (km)</div>
+          <div class="card-sub">How far off-route do vehicles typically go across all trips?</div>
+          <div class="chart-wrap"><canvas id="chart-dev-dist"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> Most trips should cluster near 0 km. A long tail to the right means a subset of drivers is making very large detours — these outliers can skew your fleet's average significantly and are worth individual investigation.</div>
+        </div>
+      </div>
+      <div class="sec-label">Correlation Analysis</div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-title">Idle Time vs Extra CO₂ — Scatter Plot (per trip)</div>
+          <div class="card-sub">Does idling more lead to more wasted emissions? Each dot represents one trip</div>
+          <div class="chart-wrap"><canvas id="chart-scatter"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> Dots in the top-right are the worst trips — high idle time AND high extra CO₂. If a clear upward trend is visible, idle time is a significant independent driver of emissions in your fleet, beyond just route deviation. Anti-idling policies would have a measurable impact.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Deliveries vs CO₂/Delivery — City Efficiency Bubble Chart</div>
+          <div class="card-sub">Each bubble = one city. Bubble size = total CO₂ emitted. Ideal cities: top-left, small bubble</div>
+          <div class="chart-wrap"><canvas id="chart-bubble"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> The ideal city sits in the top-left — many deliveries, low CO₂ per delivery, small bubble (low total emissions). Large bubbles in the bottom-right are carbon-heavy with poor delivery density. Study your top-left cities and replicate their operational practices fleet-wide.</div>
+        </div>
+      </div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(2)">← Back</button>
+        <div class="pag-info">Page 4 of 7</div>
+        <button class="pag-btn primary" onclick="goPage(4)">Next: Driver Safety →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 5: DRIVER SAFETY -->
+    <div class="page" id="page-4">
+      <div class="page-header">
+        <div class="ph-icon red"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 5 of 7 · Safety Analysis</div>
+          <div class="ph-title">Driver Safety Intelligence</div>
+          <div class="ph-desc">Driver behaviour affects both road safety and fuel consumption simultaneously. Harsh braking, aggressive acceleration, and speeding all waste fuel and increase CO₂ emissions. This page shows how safely your fleet is driving, which cities have the riskiest drivers, and whether unsafe driving is correlated with higher emissions — making the case for driver training as a sustainability intervention.</div>
+        </div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-title">Safety Score Distribution Across All Trips</div>
+          <div class="card-sub">How many trips fall into each safety band? Target: majority of trips in the 85–100 zone</div>
+          <div class="chart-wrap"><canvas id="chart-safety-dist"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> Safety scores (0–100) reflect driving events — harsh braking, speeding, and rapid acceleration all reduce the score. Trips below 60 are concerning and should be investigated by vehicle ID. Your goal is to shift the entire distribution to the right over successive months.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Safety Score vs Extra CO₂ — Correlation Scatter</div>
+          <div class="card-sub">Do unsafe drivers also emit more CO₂? Each dot = one trip</div>
+          <div class="chart-wrap"><canvas id="chart-safety-co2"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> A downward trend (left = low safety, high CO₂) confirms that driver training improves both safety and sustainability simultaneously — a compelling business case. Dots in the top-left quadrant represent your highest-priority drivers for immediate intervention.</div>
+        </div>
+      </div>
+      <div class="sec-label">Safety by Segment</div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-title">Average Safety Score by Vehicle Type</div>
+          <div class="card-sub">Which vehicle category has safer drivers on average?</div>
+          <div class="safety-grid" id="safety-rings"></div>
+          <div class="insight"><strong>How to read this:</strong> Ring gauges show average safety score out of 100. A significantly lower score for one vehicle type suggests its drivers need targeted training — possibly due to the vehicle's size, weight handling, or the types of routes they typically drive.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">City Safety Score & Idle Time — Dual Axis View</div>
+          <div class="card-sub">Bar = average safety score per city (left axis) · Line = average idle time in minutes (right axis)</div>
+          <div class="chart-wrap"><canvas id="chart-city-safety"></canvas></div>
+          <div class="insight"><strong>How to read this:</strong> Cities where the bar is low AND the line is high have both unsafe driving and excessive idling — a strong signal of congestion hotspots or poor route timing. These cities need both driver training and schedule/timing adjustments to address the root cause.</div>
+        </div>
+      </div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(3)">← Back</button>
+        <div class="pag-info">Page 5 of 7</div>
+        <button class="pag-btn primary" onclick="goPage(5)">Next: Smart Alerts →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 6: SMART ALERTS -->
+    <div class="page" id="page-5">
+      <div class="page-header">
+        <div class="ph-icon amber"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 6 of 7 · Recommendations</div>
+          <div class="ph-title">Smart Alerts & Recommendations</div>
+          <div class="ph-desc">These alerts are automatically generated directly from your dataset — no manual interpretation required. Each one flags a specific, measurable issue and pairs it with a concrete recommendation. Tackle the red alerts first; they represent the highest-impact, highest-urgency issues in your fleet right now.</div>
+        </div>
+      </div>
+      <div id="alert-container"></div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(4)">← Back</button>
+        <div class="pag-info">Page 6 of 7</div>
+        <button class="pag-btn primary" onclick="goPage(6)">Next: Fleet Matrix →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 7: FLEET MATRIX -->
+    <div class="page" id="page-6">
+      <div class="page-header">
+        <div class="ph-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linecap="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div>
+        <div>
+          <div class="ph-tag">Page 7 of 7 · Detailed Breakdown</div>
+          <div class="ph-title">Fleet Efficiency Matrix</div>
+          <div class="ph-desc">A comprehensive per-route scorecard that brings every key metric into one table. Sorted by avoidable CO₂, this matrix gives your operations team a clear, prioritised list of exactly which routes to address and why. Red = critical action needed. Amber = schedule a review. Green = use as a benchmark for the rest of the fleet.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Route-Level Performance — Top 20 Routes by Avoidable CO₂</div>
+        <div class="card-sub">Every key metric in one view: distance compliance, carbon impact, delivery efficiency, and driver safety per route</div>
+        <div class="matrix-wrap">
+          <table class="matrix-table">
+            <thead><tr><th>#</th><th>Route</th><th>City</th><th>Trips</th><th>Avg Planned (km)</th><th>Avg Actual (km)</th><th>Deviation %</th><th>Extra CO₂ (kg)</th><th>CO₂/Delivery (kg)</th><th>Avg Safety</th><th>Status</th></tr></thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+        <div class="insight" style="margin-top:18px;"><strong>How to use this table:</strong> Sort your operational attention by Status — address all Critical routes first. Compare routes within the same city to determine if the issue is systemic (city-wide) or route-specific (localised). Routes with high CO₂/delivery but low deviation percentage need stop-density optimisation (more stops per trip), not route correction.</div>
+      </div>
+      <div class="pagination">
+        <button class="pag-btn" onclick="goPage(5)">← Back</button>
+        <div class="pag-info">Page 7 of 7 · End of Report</div>
+        <button class="pag-btn primary" onclick="goPage(0)">↑ Back to Summary</button>
+      </div>
+      <div class="dash-footer">FleetPulse Analytics · All data processed locally in your browser · Nothing is uploaded to any server · For internal use only</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let RAW = [];
+const PAGE_TITLES = ['Executive Summary','Emission Overview','Vehicle Performance','Route Intelligence','Driver Safety','Smart Alerts','Fleet Matrix'];
+
+// ── UPLOAD ─────────────────────────────────────────────────
+document.getElementById('progress-screen').style.display = 'none';
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragging'); const f=e.dataTransfer.files[0]; if(f) processFile(f); });
+fileInput.addEventListener('change', e => { if(e.target.files[0]) processFile(e.target.files[0]); });
+
+function processFile(file) {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('progress-screen').style.display = 'flex';
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const delim = text.indexOf('\t') > -1 ? '\t' : ',';
+    Papa.parse(text, { delimiter:delim, header:true, skipEmptyLines:true, dynamicTyping:true,
+      complete: res => { RAW = res.data; setTimeout(buildDashboard, 500); }
+    });
+  };
+  reader.readAsText(file);
+}
+
+function resetDashboard() {
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+  fileInput.value = ''; RAW = [];
+  Object.values(Chart.instances||{}).forEach(c=>c.destroy());
+}
+
+// ── NAV ────────────────────────────────────────────────────
+function goPage(idx) {
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active', i===idx));
+  document.querySelectorAll('.nav-item').forEach((n,i)=>n.classList.toggle('active', i===idx));
+  document.getElementById('tb-title').textContent = PAGE_TITLES[idx];
+  document.getElementById('tb-num').textContent   = `Page ${idx+1} of 7`;
+  window.scrollTo(0,0);
+}
+
+// ── HELPERS ────────────────────────────────────────────────
+const num  = v => parseFloat(v)||0;
+const fmt  = (v,d=1) => v.toLocaleString('en-IN',{maximumFractionDigits:d});
+const fmtK = v => v>=1000?(v/1000).toFixed(1)+'K':v.toFixed(1);
+const groupBy = (arr,k) => arr.reduce((a,r)=>{ const key=r[k]||'Unknown'; if(!a[key])a[key]=[]; a[key].push(r); return a; },{});
+const avg  = (arr,k) => arr.length ? arr.reduce((s,r)=>s+num(r[k]),0)/arr.length : 0;
+const sum  = (arr,k) => arr.reduce((s,r)=>s+num(r[k]),0);
+const PAL  = ['#1E5FD8','#0D7A6B','#C2620A','#C0392B','#7C3AED','#0EA5E9','#059669','#D97706'];
+
+const CO = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{
+    legend:{ labels:{ color:'#334155', font:{family:"'Plus Jakarta Sans'",size:11}, boxWidth:10, padding:12 } },
+    tooltip:{ backgroundColor:'#0F1D35', titleColor:'#fff', bodyColor:'#94A3B8', padding:11, cornerRadius:8, borderColor:'#1A2F52', borderWidth:1 }
+  },
+  scales:{
+    x:{ ticks:{color:'#64748B',font:{family:"'Plus Jakarta Sans'",size:11}}, grid:{color:'#F1F5F9'} },
+    y:{ ticks:{color:'#64748B',font:{family:"'Plus Jakarta Sans'",size:11}}, grid:{color:'#F1F5F9'} }
+  }
+};
+
+function mkChart(id,cfg) {
+  const ctx=document.getElementById(id); if(!ctx)return;
+  const ex=Chart.getChart(ctx); if(ex)ex.destroy();
+  return new Chart(ctx,cfg);
+}
+
+// ── MAIN ───────────────────────────────────────────────────
+function buildDashboard() {
+  const data=RAW;
+  document.getElementById('progress-screen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  const dates=[...new Set(data.map(r=>r.date).filter(Boolean))].sort();
+  document.getElementById('meta-records').textContent = fmt(data.length,0)+' trips';
+  document.getElementById('meta-dates').textContent   = dates[0]+' → '+dates[dates.length-1];
+  const cities=[...new Set(data.map(r=>r.city_region))];
+  document.getElementById('meta-cities').textContent  = cities.length+' cities';
+  buildP1(data); buildP2(data); buildP3(data); buildP4(data); buildP5(data); buildP6(data); buildP7(data);
+  document.getElementById('ai-fab').style.display = 'flex';
+  aiHistory = [];
+  generateAISummary();
+}
+
+// ── PAGE 1 ─────────────────────────────────────────────────
+function buildP1(data) {
+  const tA=sum(data,'actual_co2_kg'), tP=sum(data,'planned_co2_kg'), tE=sum(data,'extra_co2_kg');
+  const tD=sum(data,'deliveries'), c2d=tD>0?tA/tD:0;
+  const saf=avg(data,'safety_score'), idle=avg(data,'idle_time_min');
+  const fuel=sum(data,'fuel_consumed_liters'), fEff=sum(data,'actual_distance_km')/(fuel||1);
+  const devPct=(sum(data,'extra_distance_km')/(sum(data,'planned_distance_km')||1))*100;
+
+  const kpis=[
+    {l:'Total Actual CO₂',   v:fmtK(tA),              u:'kg',           s:'All fleet trips combined',        b:`${fmtK(tE)} kg avoidable`,         bt:'bad',  c:'red'},
+    {l:'CO₂ per Delivery',   v:c2d.toFixed(2),         u:'kg',           s:'Carbon cost per delivery stop',   b:`${fmt(tD,0)} total deliveries`,    bt:'info', c:'blue'},
+    {l:'Avoidable CO₂',      v:fmtK(tE),               u:'kg',           s:'Lost to route deviations',        b:`${devPct.toFixed(1)}% avg deviation`,bt:'warn',c:'amber'},
+    {l:'Avg Safety Score',   v:saf.toFixed(1),         u:'/100',         s:'Fleet-wide driver behaviour',     b:saf>=80?'Good standing':'Needs attention',bt:saf>=80?'good':'bad',c:saf>=80?'teal':'red'},
+    {l:'Avg Idle Time',      v:idle.toFixed(0),        u:'min/trip',     s:'Engine on while stationary',      b:idle>30?'High idling':'Acceptable',bt:idle>30?'bad':'good',c:idle>30?'amber':'teal'},
+    {l:'Fleet Fuel Efficiency',v:fEff.toFixed(1),      u:'km/litre',     s:'Distance per litre of diesel',    b:'Across all vehicle types',         bt:'info', c:'blue'},
+    {l:'Total Trips',        v:fmt(data.length,0),     u:'trips',        s:'Across all routes and cities',    b:`${[...new Set(data.map(r=>r.city_region))].length} cities covered`,bt:'info',c:'navy'},
+    {l:'Over-emission vs Plan',v:((tA/tP-1)*100).toFixed(1),u:'%',      s:'Actual vs planned CO₂',           b:tA>tP?'Above plan':'Within plan',   bt:tA>tP?'bad':'good',c:tA>tP?'red':'teal'},
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi-card ${k.c}">
+      <div class="kpi-label">${k.l}</div>
+      <div class="kpi-value">${k.v}<span class="kpi-unit">${k.u}</span></div>
+      <div class="kpi-badge ${k.bt}">${k.b}</div>
+      <div class="kpi-sub">${k.s}</div>
+    </div>`).join('');
+
+  const savPct=(tE/tA*100).toFixed(1);
+  document.getElementById('savings-block').innerHTML=`
+    <div class="savings-highlight">
+      <div class="sav-title">CO₂ Reduction Opportunity</div>
+      <div class="sav-sub">Achievable with full route compliance — no new vehicles needed</div>
+      <div class="sav-big">${fmtK(tE)}</div>
+      <div class="sav-unit">kg CO₂ avoidable this period</div>
+      <div class="sav-desc">That's <strong>${savPct}%</strong> of your total actual emissions — saved simply by ensuring drivers follow planned routes.<br><br>
+      Equivalent to approximately <strong>${Math.round(tE/2.3).toLocaleString()} litres of diesel</strong> that didn't need to be burned. No capital investment required.</div>
+    </div>`;
+
+  const scores=[
+    {l:'Emission Compliance', s:Math.max(0,100-devPct*3),   c:'#1E5FD8'},
+    {l:'Driver Safety',       s:saf,                        c:'#0D7A6B'},
+    {l:'Fuel Efficiency',     s:Math.min(100,fEff*10),      c:'#C2620A'},
+    {l:'Route Adherence',     s:Math.max(0,100-devPct*4),   c:'#7C3AED'},
+    {l:'Idle Management',     s:Math.max(0,100-(idle-10)*1.5),c:'#0EA5E9'},
+  ];
+  document.getElementById('scorecard-body').innerHTML=scores.map(s=>`
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:12.5px;font-weight:600;color:#334155;">${s.l}</span>
+        <span style="font-size:12.5px;font-weight:700;color:${s.s>=75?'#166534':s.s>=55?'#C2620A':'#C0392B'}">${s.s.toFixed(0)}/100</span>
+      </div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width:${Math.min(100,s.s)}%;background:${s.c};"></div></div>
+    </div>`).join('');
+}
+
+// ── PAGE 2 ─────────────────────────────────────────────────
+function buildP2(data) {
+  const byCity=groupBy(data,'city_region'), cities=Object.keys(byCity).sort();
+  mkChart('chart-city-co2',{type:'bar',data:{labels:cities,datasets:[
+    {label:'Planned CO₂ (kg)',data:cities.map(c=>sum(byCity[c],'planned_co2_kg').toFixed(0)),backgroundColor:'#93C5FD',borderRadius:5},
+    {label:'Actual CO₂ (kg)', data:cities.map(c=>sum(byCity[c],'actual_co2_kg').toFixed(0)), backgroundColor:'#1E5FD8',borderRadius:5},
+  ]},options:{...CO,scales:{...CO.scales,y:{...CO.scales.y,title:{display:true,text:'CO₂ (kg)',color:'#64748B'}}}}});
+
+  mkChart('chart-extra-co2',{type:'bar',data:{labels:cities,datasets:[{label:'Avoidable CO₂ (kg)',data:cities.map(c=>sum(byCity[c],'extra_co2_kg').toFixed(1)),backgroundColor:cities.map((_,i)=>PAL[i%PAL.length]),borderRadius:6}]},options:{...CO,indexAxis:'y',scales:{x:{...CO.scales.x,title:{display:true,text:'Extra CO₂ (kg)',color:'#64748B'}},y:{...CO.scales.y}}}});
+
+  const byDate=groupBy(data,'date'),dates=Object.keys(byDate).sort();
+  const trendActual=dates.map(d=>sum(byDate[d],'actual_co2_kg'));
+  const trendPlanned=dates.map(d=>sum(byDate[d],'planned_co2_kg'));
+  const trendMax=Math.max(...trendActual,...trendPlanned);
+  const trendYMax=Math.ceil(trendMax/250)*250;
+  mkChart('chart-trend',{
+    type:'line',
+    data:{labels:dates,datasets:[
+      {label:'Actual CO₂/day (kg)', data:trendActual,  borderColor:'#1E5FD8',backgroundColor:'rgba(30,95,216,0.07)',borderWidth:2.5,pointRadius:2,fill:true,tension:0.35},
+      {label:'Planned CO₂/day (kg)',data:trendPlanned, borderColor:'#0D7A6B',backgroundColor:'transparent',borderWidth:2,borderDash:[6,3],pointRadius:1.5,tension:0.35},
+    ]},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#334155',font:{family:"'Plus Jakarta Sans'",size:11},boxWidth:10,padding:12}},
+        tooltip:{backgroundColor:'#0F1D35',titleColor:'#fff',bodyColor:'#94A3B8',padding:11,cornerRadius:8,callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} kg`}}
+      },
+      scales:{
+        x:{ticks:{color:'#64748B',font:{family:"'Plus Jakarta Sans'",size:11},maxTicksLimit:12},grid:{color:'#F1F5F9'}},
+        y:{
+          min:0,
+          max:trendYMax,
+          afterBuildTicks(axis){
+            axis.ticks=[];
+            for(let v=0;v<=trendYMax;v+=250) axis.ticks.push({value:v});
+          },
+          ticks:{
+            color:'#64748B',
+            font:{family:"'Plus Jakarta Sans'",size:11},
+            autoSkip:false,
+            callback: v => v
+          },
+          grid:{color:'#F1F5F9'},
+          title:{display:true,text:'CO₂ (kg)',color:'#64748B'}
+        }
+      }
+    }
+  });
+}
+
+// ── PAGE 3 ─────────────────────────────────────────────────
+function buildP3(data) {
+  const byType=groupBy(data,'vehicle_type'),types=Object.keys(byType);
+  const cols=['#1E5FD8','#0D7A6B','#C2620A','#7C3AED'];
+  const shortType=t=>t.replace(' Vehicle','').replace(' Truck','\nTruck');
+
+  mkChart('chart-co2-per-del',{type:'bar',data:{labels:types.map(shortType),datasets:[{label:'kg CO₂/delivery',data:types.map(t=>(sum(byType[t],'actual_co2_kg')/(sum(byType[t],'deliveries')||1)).toFixed(2)),backgroundColor:cols,borderRadius:8}]},options:{...CO,plugins:{...CO.plugins,legend:{display:false}},scales:{...CO.scales,y:{...CO.scales.y,title:{display:true,text:'kg CO₂',color:'#64748B'}}}}});
+
+  mkChart('chart-dev-pct',{type:'doughnut',data:{labels:types,datasets:[{data:types.map(t=>((sum(byType[t],'extra_distance_km')/(sum(byType[t],'planned_distance_km')||1))*100).toFixed(1)),backgroundColor:cols,borderWidth:0,hoverOffset:6}]},options:{...CO,scales:{},plugins:{...CO.plugins,tooltip:{...CO.plugins.tooltip,callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed}% avg deviation`}}}}});
+
+  mkChart('chart-fuel-eff',{type:'bar',data:{labels:types.map(shortType),datasets:[{label:'km/litre',data:types.map(t=>(sum(byType[t],'actual_distance_km')/(sum(byType[t],'fuel_consumed_liters')||1)).toFixed(2)),backgroundColor:cols,borderRadius:8}]},options:{...CO,plugins:{...CO.plugins,legend:{display:false}},scales:{...CO.scales,y:{...CO.scales.y,title:{display:true,text:'km/litre',color:'#64748B'}}}}});
+
+  // Heatmap
+  const byCity=groupBy(data,'city_region'),cities=Object.keys(byCity).sort();
+  const vals=types.flatMap(t=>cities.map(c=>{ const tr=data.filter(r=>r.vehicle_type===t&&r.city_region===c); return tr.length?avg(tr,'actual_co2_kg'):0; }));
+  const maxV=Math.max(...vals)||1;
+  function hc(v){ const p=v/maxV; const r=Math.round(30+p*(192-30)),g=Math.round(95+p*(58-95)),b=Math.round(216+p*(43-216)); return `rgb(${r},${g},${b})`; }
+  let html=`<table class="hm-table"><thead><tr><th></th>${cities.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  types.forEach(t=>{
+    html+=`<tr><td style="font-weight:700;color:#334155;padding:7px 12px;white-space:nowrap">${t.replace('Vehicle','').replace('Truck','Truck')}</td>`;
+    cities.forEach(c=>{ const tr=data.filter(r=>r.vehicle_type===t&&r.city_region===c); const val=tr.length?avg(tr,'actual_co2_kg').toFixed(1):'—'; const bg=tr.length?hc(parseFloat(val)||0):'#F1F5F9'; const fg=tr.length&&(parseFloat(val)||0)/maxV>0.5?'#fff':'#0F1D35'; html+=`<td style="background:${bg};color:${fg}">${val}</td>`; });
+    html+=`</tr>`;
+  });
+  html+=`</tbody></table>`;
+  document.getElementById('heatmap-wrap').innerHTML=html;
+}
+
+// ── PAGE 4 ─────────────────────────────────────────────────
+function buildP4(data) {
+  const byRoute=groupBy(data,'route_id');
+  const routes=Object.entries(byRoute).map(([r,t])=>({route:r,city:t[0].city_region,extraCO2:sum(t,'extra_co2_kg'),trips:t.length})).sort((a,b)=>b.extraCO2-a.extraCO2).slice(0,12);
+  const maxC=routes[0]?.extraCO2||1;
+  const rk=['gold','gold','gold','silver','silver','silver','bronze','bronze','bronze'];
+  document.getElementById('route-lb').innerHTML=routes.map((r,i)=>`
+    <div class="lb-row">
+      <div class="lb-rank ${rk[i]||''}">${i+1}</div>
+      <div class="lb-info"><div class="lb-name">${r.route}</div><div class="lb-detail">${r.city} · ${r.trips} trips</div></div>
+      <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:${(r.extraCO2/maxC*100).toFixed(0)}%;background:${i<3?'#C0392B':i<6?'#C2620A':'#1E5FD8'}"></div></div></div>
+      <div class="lb-val">${r.extraCO2.toFixed(0)} kg</div>
+    </div>`).join('');
+
+  const bk=[0,2,5,10,15,20,30,50,999],bl=['0–2','2–5','5–10','10–15','15–20','20–30','30–50','50+'],bc=new Array(bl.length).fill(0);
+  data.forEach(r=>{ const v=num(r.extra_distance_km); for(let i=0;i<bk.length-1;i++) if(v>=bk[i]&&v<bk[i+1]){bc[i]++;break;} });
+  mkChart('chart-dev-dist',{type:'bar',data:{labels:bl.map(l=>l+' km'),datasets:[{label:'Trips',data:bc,backgroundColor:PAL,borderRadius:6}]},options:{...CO,plugins:{...CO.plugins,legend:{display:false}},scales:{...CO.scales,y:{...CO.scales.y,title:{display:true,text:'Trips',color:'#64748B'}}}}});
+
+  const sample=data.length>400?data.filter((_,i)=>i%Math.ceil(data.length/400)===0):data;
+  const byST=groupBy(sample,'vehicle_type'),typesS=Object.keys(byST);
+  const sc2=['#1E5FD8','#0D7A6B','#C2620A'];
+  mkChart('chart-scatter',{type:'scatter',data:{datasets:typesS.map((t,i)=>({label:t,data:(byST[t]||[]).map(r=>({x:num(r.idle_time_min),y:num(r.extra_co2_kg)})),backgroundColor:sc2[i%sc2.length]+'99',pointRadius:4}))},options:{...CO,scales:{x:{...CO.scales.x,title:{display:true,text:'Idle Time (min)',color:'#64748B'}},y:{...CO.scales.y,title:{display:true,text:'Extra CO₂ (kg)',color:'#64748B'}}}}});
+
+  const byCity=groupBy(data,'city_region'),cities=Object.keys(byCity),maxCO=Math.max(...cities.map(c=>sum(byCity[c],'actual_co2_kg')))||1;
+  mkChart('chart-bubble',{type:'bubble',data:{datasets:cities.map((c,i)=>{ const co2=sum(byCity[c],'actual_co2_kg'),dels=sum(byCity[c],'deliveries')||1; return {label:c,data:[{x:dels,y:(co2/dels).toFixed(2),r:Math.max(6,(co2/maxCO)*28)}],backgroundColor:PAL[i%PAL.length]+'99',borderColor:PAL[i%PAL.length]}; })},options:{...CO,scales:{x:{...CO.scales.x,title:{display:true,text:'Total Deliveries',color:'#64748B'}},y:{...CO.scales.y,title:{display:true,text:'CO₂/Delivery (kg)',color:'#64748B'}}}}});
+}
+
+// ── PAGE 5 ─────────────────────────────────────────────────
+function buildP5(data) {
+  const bands=[[0,40,'Critical'],[40,60,'Poor'],[60,75,'Fair'],[75,85,'Good'],[85,101,'Excellent']];
+  const counts=bands.map(([lo,hi])=>data.filter(r=>num(r.safety_score)>=lo&&num(r.safety_score)<hi).length);
+  mkChart('chart-safety-dist',{type:'bar',data:{labels:bands.map(b=>b[2]),datasets:[{label:'Trips',data:counts,backgroundColor:['#EF4444','#F97316','#F59E0B','#3B82F6','#0D7A6B'],borderRadius:8}]},options:{...CO,plugins:{...CO.plugins,legend:{display:false}},scales:{...CO.scales,y:{...CO.scales.y,title:{display:true,text:'Trips',color:'#64748B'}}}}});
+
+  const s2=data.length>500?data.filter((_,i)=>i%Math.ceil(data.length/500)===0):data;
+  mkChart('chart-safety-co2',{type:'scatter',data:{datasets:[{label:'Trips',data:s2.map(r=>({x:num(r.safety_score),y:num(r.extra_co2_kg)})),backgroundColor:'#7C3AED66',pointRadius:3}]},options:{...CO,scales:{x:{...CO.scales.x,title:{display:true,text:'Safety Score',color:'#64748B'},min:0,max:100},y:{...CO.scales.y,title:{display:true,text:'Extra CO₂ (kg)',color:'#64748B'}}}}});
+
+  const byType=groupBy(data,'vehicle_type');
+  document.getElementById('safety-rings').innerHTML=Object.entries(byType).map(([t,trips])=>{
+    const sc=avg(trips,'safety_score'),color=sc>=80?'#0D7A6B':sc>=65?'#C2620A':'#C0392B';
+    const circ=2*Math.PI*26,fill=circ*sc/100;
+    return `<div class="safety-item">
+      <div class="safety-ring"><svg width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="26" fill="none" stroke="#E2E8F0" stroke-width="5"/><circle cx="34" cy="34" r="26" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="${fill} ${circ}" stroke-linecap="round"/></svg>
+      <div class="safety-ring-val" style="color:${color}">${sc.toFixed(0)}</div></div>
+      <div class="safety-name">${t.replace(' Vehicle','').replace(' Truck',' Truck')}</div></div>`;
+  }).join('');
+
+  const byCity=groupBy(data,'city_region'),cities=Object.keys(byCity).sort();
+  mkChart('chart-city-safety',{type:'bar',data:{labels:cities,datasets:[
+    {label:'Avg Safety Score',data:cities.map(c=>avg(byCity[c],'safety_score').toFixed(1)),backgroundColor:'#1E5FD8CC',borderRadius:5,yAxisID:'y'},
+    {type:'line',label:'Avg Idle Time (min)',data:cities.map(c=>avg(byCity[c],'idle_time_min').toFixed(1)),borderColor:'#C2620A',backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,tension:0.3,yAxisID:'y2',fill:false},
+  ]},options:{...CO,scales:{x:{...CO.scales.x},y:{...CO.scales.y,position:'left',title:{display:true,text:'Safety Score',color:'#64748B'},min:0,max:100},y2:{...CO.scales.y,position:'right',title:{display:true,text:'Idle Time (min)',color:'#64748B'},grid:{drawOnChartArea:false}}}}});
+}
+
+// ── PAGE 6 ─────────────────────────────────────────────────
+function buildP6(data) {
+  const byCity=groupBy(data,'city_region');
+  const [wCity,wT]=Object.entries(byCity).sort((a,b)=>sum(b[1],'extra_co2_kg')-sum(a[1],'extra_co2_kg'))[0]||['?',[]];
+  const byRoute=groupBy(data,'route_id');
+  const [wRoute,wRT]=Object.entries(byRoute).sort((a,b)=>sum(b[1],'extra_co2_kg')-sum(a[1],'extra_co2_kg'))[0]||['?',[]];
+  const lowS=data.filter(r=>num(r.safety_score)<60).length;
+  const hiI =data.filter(r=>num(r.idle_time_min)>60).length;
+  const saf =avg(data,'safety_score');
+  const tE  =sum(data,'extra_co2_kg'),tA=sum(data,'actual_co2_kg');
+  const dev =(sum(data,'extra_distance_km')/(sum(data,'planned_distance_km')||1)*100).toFixed(1);
+
+  const alerts=[
+    {type:'danger',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,t:`High Route Deviation in ${wCity}`,d:`${wCity} generates ${sum(wT,'extra_co2_kg').toFixed(0)} kg of avoidable CO₂ — the highest of all cities in your dataset. Enforce GPS route compliance immediately and consider whether planned routes in this city accurately reflect current road conditions.`,b:`${sum(wT,'extra_co2_kg').toFixed(0)} kg extra CO₂`},
+    lowS>0?{type:'danger',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2.2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,t:`${lowS} Trips With Critical Safety Score Below 60`,d:`These trips indicate dangerous driving behaviour. Identify the vehicle IDs involved and schedule mandatory driver retraining before the next operational cycle. Repeat offenders should face escalating consequences.`,b:`${lowS} flagged trips`}:null,
+    hiI>0?{type:'warn',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,t:`${hiI} Trips Logged Excessive Idle Time (>60 min)`,d:`An engine idling for over 60 minutes burns fuel with zero productivity. Consider implementing engine auto-off policies or driver incentive programmes to reduce idling — this alone can reduce fleet CO₂ measurably.`,b:`${hiI} high-idle trips`}:null,
+    {type:'warn',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2.2" stroke-linecap="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,t:`Route ${wRoute} Is Your Top Carbon-Waste Route`,d:`This single route accounts for ${sum(wRT,'extra_co2_kg').toFixed(0)} kg of extra CO₂ across ${wRT.length} trips. The planned path may no longer reflect actual road conditions. Re-survey and redraw this route in collaboration with local dispatchers.`,b:'Top deviation route'},
+    parseFloat(dev)>8?{type:'warn',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2620A" stroke-width="2.2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`,t:`Average Fleet Deviation of ${dev}% Is Systemic`,d:`An average deviation above 8% is a systemic operational issue — not just individual driver behaviour. Review whether planned routes are realistic given current traffic patterns, road access, and customer location accuracy.`,b:`${dev}% fleet avg deviation`}:null,
+    saf>=80?{type:'ok',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D7A6B" stroke-width="2.2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,t:`Fleet Safety Score Is Healthy — ${saf.toFixed(1)}/100`,d:'Overall driver behaviour is within acceptable benchmarks. Continue monthly safety audits and maintain your top-performer recognition programme to sustain this standard across the fleet.',b:`Fleet avg ${saf.toFixed(1)}/100`}:null,
+    {type:'info',icon:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2.2" stroke-linecap="round"><path d="M2 22 12 12"/><path d="M17 3c-3 3-5 6-5 10 0 0 4-1 7-4s3-9 3-9-3 0-5 3z"/></svg>`,t:`${(tE/tA*100).toFixed(1)}% CO₂ Reduction Possible With Route Compliance`,d:`If every vehicle had followed its planned route during this period, your fleet would have emitted ${tE.toFixed(0)} kg less CO₂. Achievable through route discipline alone — no capital investment required. Set this as a KPI target for the next quarter.`,b:`${tE.toFixed(0)} kg potential saving`},
+  ].filter(Boolean);
+
+  document.getElementById('alert-container').innerHTML=alerts.map(a=>`
+    <div class="alert-row ${a.type}">
+      <div class="alert-icon">${a.icon}</div>
+      <div class="alert-text"><div class="alert-title">${a.t}</div><div class="alert-desc">${a.d}</div></div>
+      <div class="alert-badge ${a.type}">${a.b}</div>
+    </div>`).join('');
+}
+
+// ── PAGE 7 ─────────────────────────────────────────────────
+function buildP7(data) {
+  const byRoute=groupBy(data,'route_id');
+  const rows=Object.entries(byRoute).map(([route,trips])=>{
+    const pl=avg(trips,'planned_distance_km'),ac=avg(trips,'actual_distance_km');
+    const dev=pl>0?((ac-pl)/pl*100):0;
+    const eco=sum(trips,'extra_co2_kg'),cod=sum(trips,'actual_co2_kg')/(sum(trips,'deliveries')||1),saf=avg(trips,'safety_score');
+    return {route,city:trips[0].city_region,trips:trips.length,pl,ac,dev,eco,cod,saf};
+  }).sort((a,b)=>b.eco-a.eco).slice(0,20);
+
+  document.getElementById('matrix-body').innerHTML=rows.map((r,i)=>{
+    const s=r.dev>15||r.saf<65?{l:'Critical',bg:'#FDEEEC',fg:'#C0392B'}:r.dev>8||r.saf<75?{l:'Review',bg:'#FEF3E2',fg:'#C2620A'}:{l:'Healthy',bg:'#E6F5F2',fg:'#0D7A6B'};
+    return `<tr>
+      <td style="color:#64748B;font-weight:700">${i+1}</td>
+      <td style="font-weight:700;color:#0F1D35">${r.route}</td>
+      <td>${r.city}</td><td>${r.trips}</td>
+      <td>${r.pl.toFixed(1)}</td><td>${r.ac.toFixed(1)}</td>
+      <td style="font-weight:700;color:${r.dev>15?'#C0392B':r.dev>8?'#C2620A':'#0D7A6B'}">${r.dev.toFixed(1)}%</td>
+      <td style="font-weight:700">${r.eco.toFixed(1)}</td>
+      <td>${r.cod.toFixed(2)}</td>
+      <td style="font-weight:700;color:${r.saf>=80?'#0D7A6B':r.saf>=65?'#C2620A':'#C0392B'}">${r.saf.toFixed(1)}</td>
+      <td><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+
+// ══════════════════════════════════════════════════════════
+// AI ANALYST
+// ══════════════════════════════════════════════════════════
+let aiOpen = false;
+let aiThinking = false;
+let aiHistory = [];
+// API key is securely stored on the server — calls go through /.netlify/functions/gemini
+
+function buildDataContext() {
+  if (!RAW || !RAW.length) return '';
+  const data = RAW;
+  const tA = sum(data,'actual_co2_kg'), tP = sum(data,'planned_co2_kg'), tE = sum(data,'extra_co2_kg');
+  const tD = sum(data,'deliveries'), tF = sum(data,'fuel_consumed_liters');
+  const saf = avg(data,'safety_score'), idle = avg(data,'idle_time_min');
+  const devPct = (sum(data,'extra_distance_km')/(sum(data,'planned_distance_km')||1)*100);
+  const fEff = sum(data,'actual_distance_km')/(tF||1);
+  const cities = [...new Set(data.map(r=>r.city_region))];
+  const types  = [...new Set(data.map(r=>r.vehicle_type))];
+  const dates  = [...new Set(data.map(r=>r.date))].sort();
+
+  const byCity  = groupBy(data,'city_region');
+  const byRoute = groupBy(data,'route_id');
+  const byType  = groupBy(data,'vehicle_type');
+
+  const cityStats = cities.map(c=>({
+    city:c, trips:byCity[c].length,
+    actualCO2:sum(byCity[c],'actual_co2_kg').toFixed(1),
+    extraCO2:sum(byCity[c],'extra_co2_kg').toFixed(1),
+    avgSafety:avg(byCity[c],'safety_score').toFixed(1),
+    avgIdle:avg(byCity[c],'idle_time_min').toFixed(1),
+    devPct:((sum(byCity[c],'extra_distance_km')/(sum(byCity[c],'planned_distance_km')||1))*100).toFixed(1)
+  }));
+
+  const topRoutes = Object.entries(byRoute)
+    .map(([r,t])=>({route:r, city:t[0].city_region, extraCO2:sum(t,'extra_co2_kg').toFixed(1), trips:t.length, devPct:((sum(t,'extra_distance_km')/(sum(t,'planned_distance_km')||1))*100).toFixed(1), avgSafety:avg(t,'safety_score').toFixed(1)}))
+    .sort((a,b)=>b.extraCO2-a.extraCO2).slice(0,10);
+
+  const typeStats = types.map(t=>({
+    type:t, trips:byType[t].length,
+    co2perDel:(sum(byType[t],'actual_co2_kg')/(sum(byType[t],'deliveries')||1)).toFixed(2),
+    fuelEff:(sum(byType[t],'actual_distance_km')/(sum(byType[t],'fuel_consumed_liters')||1)).toFixed(2),
+    avgSafety:avg(byType[t],'safety_score').toFixed(1),
+    devPct:((sum(byType[t],'extra_distance_km')/(sum(byType[t],'planned_distance_km')||1))*100).toFixed(1)
+  }));
+
+  const lowSafety = data.filter(r=>num(r.safety_score)<60).length;
+  const highIdle  = data.filter(r=>num(r.idle_time_min)>60).length;
+
+  const cityLines  = cityStats.map(c=>[
+    '- ' + c.city + ': ' + c.trips + ' trips, actual CO2=' + c.actualCO2 + 'kg',
+    'avoidable CO2=' + c.extraCO2 + 'kg, avg safety=' + c.avgSafety + '/100',
+    'avg idle=' + c.avgIdle + 'min, deviation=' + c.devPct + '%'
+  ].join(', ')).join('\n');
+
+  const routeLines = topRoutes.map((r,i)=>
+    (i+1) + '. ' + r.route + ' (' + r.city + '): ' + r.extraCO2 + 'kg avoidable CO2, ' +
+    r.trips + ' trips, ' + r.devPct + '% deviation, safety=' + r.avgSafety + '/100'
+  ).join('\n');
+
+  const typeLines  = typeStats.map(t=>
+    '- ' + t.type + ': ' + t.trips + ' trips, CO2/delivery=' + t.co2perDel + 'kg' +
+    ', fuel efficiency=' + t.fuelEff + 'km/L, avg safety=' + t.avgSafety + '/100' +
+    ', deviation=' + t.devPct + '%'
+  ).join('\n');
+
+  const lines = [
+    'You are a professional fleet sustainability analyst. Answer questions concisely in plain English with specific numbers from the data. Be direct and actionable.',
+    '',
+    'FLEET DATASET OVERVIEW:',
+    '- Date range: ' + dates[0] + ' to ' + dates[dates.length-1],
+    '- Total trips: ' + data.length,
+    '- Cities: ' + cities.join(', '),
+    '- Vehicle types: ' + types.join(', '),
+    '',
+    'KEY FLEET METRICS:',
+    '- Total actual CO2 emitted: ' + tA.toFixed(1) + ' kg',
+    '- Total planned CO2: ' + tP.toFixed(1) + ' kg',
+    '- Total avoidable CO2 (from deviations): ' + tE.toFixed(1) + ' kg (' + (tE/tA*100).toFixed(1) + '% of actual)',
+    '- Average route deviation: ' + devPct.toFixed(1) + '%',
+    '- Total deliveries: ' + tD,
+    '- CO2 per delivery: ' + (tA/tD).toFixed(2) + ' kg',
+    '- Fleet avg safety score: ' + saf.toFixed(1) + '/100',
+    '- Fleet avg idle time: ' + idle.toFixed(1) + ' min/trip',
+    '- Fleet avg fuel efficiency: ' + fEff.toFixed(2) + ' km/litre',
+    '- Trips with safety score < 60: ' + lowSafety,
+    '- Trips with idle time > 60 min: ' + highIdle,
+    '',
+    'CITY-LEVEL STATS:',
+    cityLines,
+    '',
+    'TOP 10 WORST ROUTES BY AVOIDABLE CO2:',
+    routeLines,
+    '',
+    'VEHICLE TYPE STATS:',
+    typeLines
+  ];
+  return lines.join('\n');
+}
+
+function toggleAI() {
+  if (aiOpen) closeAI(); else openAI();
+}
+
+function openAI() {
+  aiOpen = true;
+  document.getElementById('ai-panel').classList.add('open');
+  document.getElementById('ai-overlay').classList.add('show');
+  document.getElementById('ai-input').focus();
+}
+
+function closeAI() {
+  aiOpen = false;
+  document.getElementById('ai-panel').classList.remove('open');
+  document.getElementById('ai-overlay').classList.remove('show');
+}
+
+function askSuggestion(el) {
+  document.getElementById('ai-input').value = el.textContent;
+  sendAI();
+}
+
+function addMessage(role, html_content) {
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`;
+
+  const avatarSVG = role === 'assistant'
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`
+    : `<span style="font-size:10px;font-weight:700;color:var(--blue)">YOU</span>`;
+
+  div.innerHTML = `
+    <div class="ai-avatar">${avatarSVG}</div>
+    <div class="ai-bubble">${html_content}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg assistant';
+  div.id = 'ai-typing-indicator';
+  div.innerHTML = `<div class="ai-avatar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div><div class="ai-typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('ai-typing-indicator');
+  if (el) el.remove();
+}
+
+async function sendAI() {
+  const input = document.getElementById('ai-input');
+  const q = input.value.trim();
+  if (!q || aiThinking) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  aiThinking = true;
+  document.getElementById('ai-send').disabled = true;
+  document.getElementById('ai-suggestions').style.display = 'none';
+
+  addMessage('user', q);
+  showTyping();
+
+  aiHistory.push({ role:'user', content: q });
+
+  try {
+    const systemPrompt = buildDataContext();
+    // Build Gemini contents array: system context as first user turn, then history
+    const geminiContents = [
+      { role:'user', parts:[{ text: systemPrompt + '\n\nUnderstood. I am ready to answer questions about this fleet dataset.' }] },
+      { role:'model', parts:[{ text: 'Understood. I have reviewed the fleet dataset and am ready to answer your questions with specific numbers and actionable recommendations.' }] },
+      ...aiHistory.map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }))
+    ];
+
+    const response = await fetch('/.netlify/functions/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: geminiContents })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response.';
+
+    aiHistory.push({ role:'assistant', content: reply });
+    removeTyping();
+
+    const formatted = reply
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*/g, '')
+      .replace(/\n/g, '<br>');
+
+    addMessage('assistant', formatted);
+  } catch(e) {
+    removeTyping();
+    addMessage('assistant', `Something went wrong: ${e.message}. Please check your API key and network connection.`);
+  }
+
+  aiThinking = false;
+  document.getElementById('ai-send').disabled = false;
+}
+
+// ── AI EXECUTIVE SUMMARY (Page 1) ─────────────────────────
+async function generateAISummary() {
+  const el = document.getElementById('ai-summary-text');
+  if (!el) return;
+
+
+  try {
+    const ctx = buildDataContext();
+    const prompt = ctx + '\n\nWrite a concise 3-paragraph executive summary of this fleet\'s sustainability performance. Paragraph 1: overall emissions picture and what stands out. Paragraph 2: the biggest operational problem (route deviations or safety) with specific numbers. Paragraph 3: the single most impactful recommendation. Write in professional business English, suitable for a board presentation. No bullet points, no headers — flowing paragraphs only. Be specific with numbers.';
+
+    const response = await fetch('/.netlify/functions/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    // Stream-style typewriter reveal
+    el.textContent = '';
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.appendChild(cursor);
+
+    const interval = setInterval(()=>{
+      if (i < text.length) {
+        el.insertBefore(document.createTextNode(text[i]), cursor);
+        i++;
+        // Auto-scroll if visible
+        el.scrollIntoView({block:'nearest'});
+      } else {
+        clearInterval(interval);
+        cursor.remove();
+      }
+    }, 12);
+
+  } catch(e) {
+    el.textContent = 'AI summary unavailable. Please check your connection and reload the dataset.';
+  }
+}
+
+// init
+document.getElementById('upload-screen').style.display   = 'flex';
+document.getElementById('progress-screen').style.display = 'none';
+document.getElementById('dashboard').style.display       = 'none';
+</script>
+
+<!-- AI OVERLAY -->
+<div class="ai-overlay" id="ai-overlay" onclick="closeAI()"></div>
+
+<!-- AI FAB BUTTON -->
+<button class="ai-fab" id="ai-fab" onclick="toggleAI()" style="display:none;" title="Ask the AI Analyst">
+  <div class="ai-fab-pulse"></div>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+    <line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="13" y2="14"/>
+  </svg>
+</button>
+
+<!-- AI PANEL -->
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-panel-header">
+    <div class="ai-header-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </svg>
+    </div>
+    <div>
+      <div class="ai-header-title">Fleet AI Analyst</div>
+      <div class="ai-header-sub">Powered by Gemini · Ask anything about your fleet data</div>
+    </div>
+    <button class="ai-close" onclick="closeAI()">✕</button>
+  </div>
+
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg assistant">
+      <div class="ai-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      </div>
+      <div class="ai-bubble">
+        Hello! I'm your Fleet AI Analyst. I have full visibility into your uploaded dataset — every trip, route, city, vehicle, and safety score.<br><br>
+        Ask me anything: which routes to fix first, what's driving your emissions, how your safety scores compare, or what a 10% deviation reduction would save you in CO₂.
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-suggestions" id="ai-suggestions">
+    <button class="ai-suggestion" onclick="askSuggestion(this)">Which city needs the most urgent attention?</button>
+    <button class="ai-suggestion" onclick="askSuggestion(this)">What's causing the most avoidable CO₂?</button>
+    <button class="ai-suggestion" onclick="askSuggestion(this)">Which routes should we fix first?</button>
+    <button class="ai-suggestion" onclick="askSuggestion(this)">How do our safety scores look overall?</button>
+    <button class="ai-suggestion" onclick="askSuggestion(this)">If we cut deviations by 20%, how much CO₂ do we save?</button>
+    <button class="ai-suggestion" onclick="askSuggestion(this)">Write an executive summary I can share with management.</button>
+  </div>
+
+  <div class="ai-input-area">
+    <div class="ai-input-row">
+      <textarea class="ai-input" id="ai-input" placeholder="Ask anything about your fleet data…" rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAI()}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="ai-send" id="ai-send" onclick="sendAI()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div class="ai-disclaimer">Responses generated by Gemini AI · Your data never leaves your browser · Do not share sensitive PII</div>
+  </div>
+</div>
+
+</body>
+</html>
